@@ -14,6 +14,14 @@ let sw=readFileSync(path,'utf8');
 const needle="if (request.method !== 'GET' || url.origin !== self.location.origin) return;";
 if(!sw.includes(needle))throw Error('Unexpected service worker template');
 sw=sw.replace(needle,needle+"\n  if (url.pathname === '/online' || url.pathname.startsWith('/online/')) return;");
+const oldNavigation = "if (path === '/index.html') return await cache.match('/index.html') || fetch(request);\n      return await cache.match(path) || fetch(request);";
+if(!sw.includes(oldNavigation))throw Error('Unexpected navigation handler');
+sw=sw.replace(oldNavigation, `try {
+        const response = await fetch(request, { cache: 'no-cache' });
+        if (response.ok || response.status < 500) return response;
+      } catch { /* Offline: try the matching local shell. */ }
+      return (await cache.match(path)) || new Response('Shirone indisponível. Verifique a conexão e tente novamente.', {status:503, headers:{'Content-Type':'text/plain; charset=utf-8'}});
+      `);
 writeFileSync(path,sw);
 const build='scripts/build-sw.mjs';
 let b=readFileSync(build,'utf8');
@@ -24,7 +32,7 @@ writeFileSync(build,b);
 const html=readFileSync('public/online/index.html','utf8');
 const js=readFileSync('public/online/portal.js','utf8');
 for(const [,id] of js.matchAll(/\$\('([^']+)'\)/g)){if(!html.includes('id="'+id+'"'))throw Error('Missing portal element: '+id);}
-writeFileSync('public/_headers',`/online/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://hajejrvengbxurqegsqk.supabase.co wss://hajejrvengbxurqegsqk.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'\n`);
+writeFileSync('public/_headers',`/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/sw.js\n  Cache-Control: no-cache\n/online/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://hajejrvengbxurqegsqk.supabase.co wss://hajejrvengbxurqegsqk.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'\n`);
 NODE
 node --check public/online/portal.js
 npm ci --no-audit --no-fund
