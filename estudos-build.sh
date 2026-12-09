@@ -6,5 +6,26 @@ unzip -q Shirone-Estudos.zip -d build-src
 mkdir -p build-src/shirone/public/online
 cp estudos-portal/{index.html,portal.css,portal.js,config.js} build-src/shirone/public/online/
 cd build-src/shirone
+# Keep authentication pages network-only; never cache the portal shell in the classic PWA.
+node --input-type=module <<'NODE'
+import {readFileSync,writeFileSync} from 'node:fs';
+const path='scripts/sw-template.js';
+let sw=readFileSync(path,'utf8');
+const needle="if (request.method !== 'GET' || url.origin !== self.location.origin) return;";
+if(!sw.includes(needle))throw Error('Unexpected service worker template');
+sw=sw.replace(needle,needle+"\n  if (url.pathname === '/online' || url.pathname.startsWith('/online/')) return;");
+writeFileSync(path,sw);
+const build='scripts/build-sw.mjs';
+let b=readFileSync(build,'utf8');
+const marker="!path.startsWith('conteudo/')";
+if(!b.includes(marker))throw Error('Unexpected cache builder');
+b=b.replace(marker,marker+" && !path.startsWith('online/') && path !== '_headers'");
+writeFileSync(build,b);
+const html=readFileSync('public/online/index.html','utf8');
+const js=readFileSync('public/online/portal.js','utf8');
+for(const [,id] of js.matchAll(/\$\('([^']+)'\)/g)){if(!html.includes('id="'+id+'"'))throw Error('Missing portal element: '+id);}
+writeFileSync('public/_headers',`/online/*\n  Cache-Control: no-store\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n  Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src 'self' https://hajejrvengbxurqegsqk.supabase.co wss://hajejrvengbxurqegsqk.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'\n`);
+NODE
+node --check public/online/portal.js
 npm ci --no-audit --no-fund
 npm run build
