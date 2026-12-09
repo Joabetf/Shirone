@@ -50,7 +50,7 @@
 <script>
 'use strict';
 // Configure apenas URLs públicos confirmados. Deixe vazio enquanto não estiver disponível.
-const CONFIG={studyUrl:'',botUrl:'https://joabetf.github.io/shirone-bot-site/',archiveUrl:'https://shironetf.substack.com/archive'};
+const CONFIG={studyUrl:'https://shirone-estudos.pages.dev/',botUrl:'https://joabetf.github.io/shirone-bot-site/',archiveUrl:'https://shironetf.substack.com/archive'};
 const $=id=>document.getElementById(id), read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}}, store=(key,val)=>{try{localStorage.setItem(key,JSON.stringify(val));return true}catch{return false}};
 const publicCatalog=JSON.parse($('public-catalog').textContent), CKEY='shirone.catalog.v1', SKEY='shirone.saved.v1';
 const validUrl=u=>{try{const x=new URL(u);return ['https:','http:'].includes(x.protocol)&&!x.username&&!x.password}catch{return false}};
