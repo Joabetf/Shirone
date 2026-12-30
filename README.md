@@ -4,9 +4,9 @@
 
 Site institucional da iniciativa independente Shirone.
 
-- [Site oficial](https://shirone-institucional.pages.dev)
+- [Site oficial](https://shirone.com.br)
 - [Crônicas de Shirone](https://shironetf.substack.com/)
-- [Shirone Bot](https://joabetf.github.io/shirone-bot-site/)
+- [Shirone Bot](https://bot.shirone.com.br/)
 
 ## Publicação
 
