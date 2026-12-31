@@ -37,3 +37,21 @@ NODE
 node --check public/online/portal.js
 npm ci --no-audit --no-fund
 npm run build
+
+# Unify visual identity with shirone.com.br (red/paper/ink, SH monogram)
+cp ../../favicon.svg dist/favicon.svg 2>/dev/null || cp ../favicon.svg dist/favicon.svg || true
+node --input-type=module <<'NODE2'
+import {readdirSync,readFileSync,writeFileSync,statSync} from 'node:fs';
+import {join} from 'node:path';
+const walk=d=>readdirSync(d).flatMap(f=>{const p=join(d,f);return statSync(p).isDirectory()?walk(p):[p]});
+for(const p of walk('dist')){
+  if(!/\.(html|css|js|json|webmanifest|svg)$/.test(p)) continue;
+  let t=readFileSync(p,'utf8'); const o=t;
+  t=t.replace(/#a51d2d/gi,'#b32438').replace(/#8b0000/gi,'#b32438').replace(/#faf7f1/gi,'#f5f2ed').replace(/#fff9f5/gi,'#f5f2ed');
+  if(p.endsWith('index.html')&&p==='dist/index.html'){
+    t=t.replace(/<link[^>]*rel="icon"[^>]*>/,'<link rel="icon" type="image/svg+xml" href="/favicon.svg">');
+    t=t.replace(/content="#b32438"/,'content="#b32438"');
+  }
+  if(t!==o) writeFileSync(p,t);
+}
+NODE2
